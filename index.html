@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лототрон · розыгрыш призов</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg1: #070b1a;
+    --bg2: #10162e;
+    --gold: #ffc857;
+    --gold2: #ff9f1c;
+    --text: #f4f7ff;
+    --muted: #93a0c0;
+    --line: rgba(255, 255, 255, 0.1);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(1100px 700px at 50% 8%, #1b2550 0%, transparent 60%),
+      radial-gradient(900px 700px at 90% 100%, #241a3f 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg2) 0%, var(--bg1) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 26px 6px;
+    flex: 0 0 auto;
+  }
+  .brand {
+    font-size: clamp(18px, 2.1vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.26em;
+    background: linear-gradient(180deg, #fff2c4 0%, var(--gold) 45%, var(--gold2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    white-space: nowrap;
+  }
+  .prize-wrap { flex: 1 1 auto; display: flex; justify-content: center; max-width: 560px; }
+  #prize {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--text);
+    font: inherit;
+    font-size: clamp(13px, 1.15vw, 17px);
+    padding: 9px 16px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #prize::placeholder { color: var(--muted); }
+  #prize:focus { border-color: rgba(255, 200, 87, 0.55); }
+  .counter {
+    font-size: clamp(13px, 1.2vw, 18px);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .counter b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+  main { position: relative; flex: 1 1 auto; min-height: 0; }
+  #drum { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  #banner {
+    position: absolute;
+    left: 50%;
+    top: 2.5%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+    width: 96%;
+  }
+  #banner .b-top {
+    font-size: clamp(13px, 1.35vw, 21px);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.1em;
+  }
+  #banner .b-num {
+    font-size: clamp(92px, min(21vw, 31vh), 330px);
+    line-height: 0.95;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff6d6 0%, #ffd166 38%, #ff9f1c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255, 180, 60, 0.55)) drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+  }
+  #banner .b-prize {
+    margin-top: 0.35em;
+    font-size: clamp(15px, 1.7vw, 27px);
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+  }
+  #banner.show { animation: pop 0.55s cubic-bezier(0.2, 1.5, 0.35, 1) both; }
+  @keyframes pop {
+    0% { transform: translateX(-50%) scale(0.55); opacity: 0; }
+    100% { transform: translateX(-50%) scale(1); opacity: 1; }
+  }
+
+  footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 26px 18px;
+  }
+  .btn {
+    border: 0;
+    border-radius: 16px;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s, opacity 0.15s, filter 0.15s;
+  }
+  .btn:active { transform: translateY(1px) scale(0.99); }
+  #spin {
+    flex: 0 0 auto;
+    padding: clamp(12px, 1.4vw, 19px) clamp(22px, 2.4vw, 38px);
+    font-size: clamp(15px, 1.5vw, 23px);
+    letter-spacing: 0.02em;
+    color: #2a1c00;
+    background: linear-gradient(180deg, #ffe08a 0%, var(--gold) 45%, var(--gold2) 100%);
+    box-shadow: 0 12px 34px rgba(255, 160, 40, 0.28), inset 0 1px 0 rgba(255,255,255,0.55);
+  }
+  #spin:disabled { opacity: 0.4; cursor: default; filter: saturate(0.5); box-shadow: none; }
+  .icon-btn {
+    flex: 0 0 auto;
+    width: clamp(38px, 3vw, 46px);
+    height: clamp(38px, 3vw, 46px);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: clamp(15px, 1.25vw, 20px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+  .history-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .history-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .history {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    scrollbar-width: none;
+  }
+  .history::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #141a33;
+    animation: chipIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .chip.latest { outline: 2px solid var(--gold); outline-offset: 1px; }
+  @keyframes chipIn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .hint { font-size: 12px; color: var(--muted); text-align: center; padding: 0 0 4px; flex: 0 0 auto; }
+  .hint kbd {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font: inherit;
+    font-size: 11px;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">ЛОТОТРОН</div>
+  <div class="prize-wrap"><input id="prize" maxlength="60" placeholder="Приз / номинация (необязательно)"></div>
+  <div class="counter">В барабане: <b id="left">100</b> · Разыграно: <b id="drawnCount">0</b></div>
+</header>
+
+<main>
+  <canvas id="drum"></canvas>
+  <div id="banner" hidden>
+    <div class="b-top">Выигрывает номер</div>
+    <div class="b-num" id="bNum">—</div>
+    <div class="b-prize" id="bPrize"></div>
+  </div>
+</main>
+
+<div class="hint"><kbd>Пробел</kbd> — крутить · <kbd>F</kbd> — во весь экран · <kbd>R</kbd> — сброс</div>
+
+<footer>
+  <button class="btn" id="spin">🎲 Крутить барабан</button>
+  <button class="icon-btn" id="reset" title="Сбросить розыгрыш">↺</button>
+  <div class="history-wrap">
+    <div class="history-top"><span>Выпавшие номера</span><span id="histCount"></span></div>
+    <div class="history" id="history"></div>
+  </div>
+  <button class="icon-btn" id="sound" title="Звук">🔊</button>
+  <button class="icon-btn" id="full" title="Во весь экран">⛶</button>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var cvs = document.getElementById("drum");
+  var ctx = cvs.getContext("2d");
+  var qs = new URLSearchParams(location.search);
+  var TURBO = qs.has("turbo");
+  var TOTAL = 100;
+  var SPIN_DUR = TURBO ? 0.5 : 4.2;
+  var OUT_DUR = TURBO ? 0.12 : 0.85;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    left: $("left"), drawnCount: $("drawnCount"), spin: $("spin"), reset: $("reset"),
+    history: $("history"), histCount: $("histCount"), banner: $("banner"), bNum: $("bNum"),
+    bPrize: $("bPrize"), prize: $("prize"), sound: $("sound"), full: $("full")
+  };
+
+  var W = 0, H = 0, cx = 0, cy = 0, R = 0;
+  var balls = [];            // шары в барабане
+  var drawn = [];            // выпавшие номера по порядку
+  var phase = "idle";        // idle | spin | out | result
+  var tPhase = 0;
+  var winner = null;         // {n,hue,x,y,vx,vy,r,...} шар, который выиграл
+  var outFrom = { x: 0, y: 0, r: 0 };
+  var confetti = [];
+  var soundOn = true;
+  var last = 0;
+
+  // ---------- сохранение ----------
+  try {
+    drawn = JSON.parse(localStorage.getItem("loto_drawn") || "[]").filter(function (n) { return n >= 1 && n <= TOTAL; });
+  } catch (e) { drawn = []; }
+  try {
+    var savedPrize = localStorage.getItem("loto_prize") || "";
+    el.prize.value = savedPrize;
+  } catch (e) {}
+
+  function saveDrawn() {
+    try { localStorage.setItem("loto_drawn", JSON.stringify(drawn)); } catch (e) {}
+  }
+
+  // ---------- геометрия и шары ----------
+  function hueOf(n) { return ((n - 1) % 10) * 36; }
+
+  function ballRadiusTarget(count) {
+    // чем меньше шаров, тем крупнее они становятся
+    var k = Math.sqrt(0.5 / Math.max(1, count));
+    return Math.min(R * k, R * 0.125);
+  }
+
+  function makeBall(n) {
+    var ang = Math.random() * Math.PI * 2;
+    var rad = Math.sqrt(Math.random()) * (R * 0.62);
+    return {
+      n: n, hue: hueOf(n),
+      x: cx + Math.cos(ang) * rad,
+      y: cy + Math.sin(ang) * rad,
+      vx: (Math.random() - 0.5) * 90,
+      vy: (Math.random() - 0.5) * 90,
+      r: ballRadiusTarget(remainingCount()), rt: ballRadiusTarget(remainingCount())
+    };
+  }
+
+  function remainingCount() { return TOTAL - drawn.length; }
+
+  function rebuild() {
+    balls = [];
+    var used = {};
+    drawn.forEach(function (n) { used[n] = true; });
+    for (var n = 1; n <= TOTAL; n++) {
+      if (used[n]) continue;
+      var ang = Math.random() * Math.PI * 2;
+      var rad = Math.sqrt(Math.random()) * (R * 0.62);
+      var rr = ballRadiusTarget(remainingCount());
+      balls.push({
+        n: n, hue: hueOf(n),
+        x: cx + Math.cos(ang) * rad,
+        y: cy + Math.sin(ang) * rad,
+        vx: (Math.random() - 0.5) * 80,
+        vy: (Math.random() - 0.5) * 80,
+        r: rr, rt: rr
+      });
+    }
+    updateCounter();
+    renderHistory();
+  }
+
+  function layout() {
+    var rect = cvs.getBoundingClientRect();
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(320, rect.width);
+    H = Math.max(240, rect.height);
+    cvs.width = Math.round(W * dpr);
+    cvs.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // барабан в нижней части кадра, сверху место для баннера с номером
+    cx = W / 2;
+    R = Math.min(W * 0.34, H * 0.37);
+    cy = H * 0.6;
+    var target = ballRadiusTarget(remainingCount());
+    balls.forEach(function (b) {
+      b.rt = target;
+      // если шар оказался за пределами нового радиуса — подвинуть внутрь
+      var dx = b.x - cx, dy = b.y - cy;
+      var d = Math.hypot(dx, dy);
+      var lim = Math.max(10, R - b.r);
+      if (d > lim) { b.x = cx + dx / d * lim; b.y = cy + dy / d * lim; }
+    });
+  }
+
+  window.addEventListener("resize", layout);
+
+  // ---------- звук ----------
+  var actx = null, noiseBuf = null;
+  function ensureAudio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      var len = Math.floor(actx.sampleRate * 0.06);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  function clack(vol) {
+    if (!soundOn) return;
+    var a = ensureAudio(); if (!a) return;
+    var src = a.createBufferSource(); src.buffer = noiseBuf;
+    var bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1400 + Math.random() * 900; bp.Q.value = 1.2;
+    var g = a.createGain();
+    g.gain.value = vol || 0.16;
+    src.connect(bp); bp.connect(g); g.connect(a.destination);
+    src.start();
+  }
+  function chime() {
+    if (!soundOn) return;
+    var a = ensureAudio(); if (!a) return;
+    [880, 1174.7, 1760].forEach(function (f, i) {
+      var o = a.createOscillator(); o.type = "sine"; o.frequency.value = f;
+      var g = a.createGain();
+      var t0 = a.currentTime + i * 0.09;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+      o.connect(g); g.connect(a.destination);
+      o.start(t0); o.stop(t0 + 1.0);
+    });
+  }
+
+  // ---------- физика ----------
+  function update(dt) {
+    var spinK = 0;
+    if (phase === "spin") {
+      var cut = SPIN_DUR * 0.72;
+      spinK = tPhase < cut ? 1 : Math.max(0, 1 - (tPhase - cut) / (SPIN_DUR - cut));
+    }
+
+    var drag = phase === "spin" ? 0.55 : 1.5;
+    var f = Math.max(0, 1 - drag * dt);
+    var g = phase === "spin" ? 120 : 1500;
+
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      b.r += (b.rt - b.r) * Math.min(1, 9 * dt);
+      b.vy += g * dt;
+      if (spinK > 0) {
+        b.vx += (Math.random() - 0.5) * 10500 * spinK * dt;
+        b.vy += (Math.random() - 0.5) * 10500 * spinK * dt;
+        b.vy -= 380 * spinK * dt;               // лёгкий подброс вверх
+        var sx = b.x - cx, sy = b.y - cy;
+        b.vx += -sy * 0.9 * spinK * dt;          // лёгкая закрутка по кругу
+        b.vy += sx * 0.9 * spinK * dt;
+        if (DRAW_CLACK && Math.random() < spinK * 0.03) clack(0.05);
+      }
+      b.vx *= f; b.vy *= f;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+    }
+
+    // стенка-сфера
+    for (var i2 = 0; i2 < balls.length; i2++) {
+      var b2 = balls[i2];
+      var dx = b2.x - cx, dy = b2.y - cy;
+      var d = Math.hypot(dx, dy) || 0.0001;
+      var lim = Math.max(5, R - b2.r);
+      if (d > lim) {
+        var nx = dx / d, ny = dy / d;
+        b2.x = cx + nx * lim; b2.y = cy + ny * lim;
+        var vn = b2.vx * nx + b2.vy * ny;
+        if (vn > 0) {
+          var rest = phase === 'spin' ? 0.72 : 0.5;
+          b2.vx -= (1 + rest) * vn * nx;
+          b2.vy -= (1 + rest) * vn * ny;
+          b2.vx *= 0.98; b2.vy *= 0.98;
+          if (vn > 300 && Math.random() < 0.25) clack(0.04);
+        }
+      }
+    }
+
+    // столкновения шар-шар
+    for (var i3 = 0; i3 < balls.length; i3++) {
+      var a = balls[i3];
+      for (var j = i3 + 1; j < balls.length; j++) {
+        var c = balls[j];
+        var ddx = c.x - a.x, ddy = c.y - a.y;
+        var rr = a.r + c.r;
+        var d2 = ddx * ddx + ddy * ddy;
+        if (d2 >= rr * rr || d2 < 0.0001) continue;
+        var dd = Math.sqrt(d2);
+        var nX = ddx / dd, nY = ddy / dd;
+        var push = (rr - dd) * 0.5;
+        a.x -= nX * push; a.y -= nY * push;
+        c.x += nX * push; c.y += nY * push;
+        var va = a.vx * nX + a.vy * nY, vb = c.vx * nX + c.vy * nY;
+        var rel = vb - va;
+        if (rel < 0) {
+          var imp = -(1 + 0.5) * rel * 0.5;
+          a.vx -= imp * nX; a.vy -= imp * nY;
+          c.vx += imp * nX; c.vy += imp * nY;
+        }
+      }
+    }
+
+    // фазы розыгрыша
+    if (phase === "spin") {
+      tPhase += dt;
+      if (tPhase >= SPIN_DUR) startOut();
+    } else if (phase === "out") {
+      tPhase += dt;
+      if (tPhase >= OUT_DUR) finishDraw();
+    }
+
+    // конфетти
+    for (var k = confetti.length - 1; k >= 0; k--) {
+      var p = confetti[k];
+      p.vy += 1100 * dt;
+      p.vx *= (1 - 0.6 * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      p.life -= dt;
+      if (p.life <= 0) confetti.splice(k, 1);
+    }
+  }
+
+  var DRAW_CLACK = true;
+
+  // ---------- отрисовка ----------
+  function drawBall(b, extraScale) {
+    var r = b.r * (extraScale || 1);
+    var hue = b.hue;
+    var grd = ctx.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.08, b.x, b.y, r);
+    grd.addColorStop(0, "hsl(" + hue + " 92% 82%)");
+    grd.addColorStop(0.55, "hsl(" + hue + " 82% 58%)");
+    grd.addColorStop(1, "hsl(" + hue + " 72% 36%)");
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // блик
+    ctx.beginPath();
+    ctx.ellipse(b.x - r * 0.32, b.y - r * 0.42, r * 0.34, r * 0.2, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.fill();
+
+    // цифра
+    var s = String(b.n);
+    var fs = r * (s.length > 1 ? 0.82 : 0.98);
+    ctx.font = "800 " + fs + "px 'Segoe UI', system-ui, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillText(s, b.x, b.y + r * 0.05 + 1);
+    ctx.fillStyle = "#131a33";
+    ctx.fillText(s, b.x, b.y + r * 0.05);
+  }
+
+  function drawSphere() {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    var bg = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    bg.addColorStop(0, "rgba(255,255,255,0.16)");
+    bg.addColorStop(0.55, "rgba(120,150,255,0.10)");
+    bg.addColorStop(1, "rgba(150,180,255,0.06)");
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    for (var i = 0; i < balls.length; i++) drawBall(balls[i]);
+    ctx.restore();
+
+    // ободок
+    ctx.lineWidth = Math.max(5, R * 0.03);
+    var rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    rim.addColorStop(0, "rgba(255,236,180,0.98)");
+    rim.addColorStop(0.4, "rgba(255,200,87,0.55)");
+    rim.addColorStop(0.7, "rgba(150,180,255,0.65)");
+    rim.addColorStop(1, "rgba(190,210,255,0.9)");
+    ctx.strokeStyle = rim;
+    ctx.shadowColor = "rgba(255,190,90,0.55)";
+    ctx.shadowBlur = R * 0.06;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // внешнее свечение
+    var glow = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22);
+    glow.addColorStop(0, "rgba(120,160,255,0.16)");
+    glow.addColorStop(1, "rgba(120,160,255,0)");
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.22, 0, Math.PI * 2);
+    ctx.fillStyle = glow;
+    ctx.fill();
+
+    // блик стекла
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx - R * 0.45, cy - R * 0.55, R * 0.34, R * 0.16, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function easeOutBack(t) {
+    var c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    drawSphere();
+
+    // вылетающий шар
+    if (phase === "out" && winner) {
+      var t = Math.min(1, tPhase / OUT_DUR);
+      var e = easeOutBack(t);
+      var tx = W / 2, ty = H * 0.2;
+      var big = Math.min(W * 0.11, H * 0.185);
+      var fake = {
+        n: winner.n, hue: winner.hue,
+        x: outFrom.x + (tx - outFrom.x) * e,
+        y: outFrom.y + (ty - outFrom.y) * e,
+        r: outFrom.r + (big - outFrom.r) * Math.min(1, t * 1.15)
+      };
+      ctx.save();
+      ctx.shadowColor = "rgba(255,190,80,0.75)";
+      ctx.shadowBlur = 60 * t;
+      drawBall(fake, 1);
+      ctx.restore();
+    }
+
+    // конфетти
+    if (confetti.length) {
+      for (var i = 0; i < confetti.length; i++) {
+        var p = confetti[i];
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.7));
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---------- розыгрыш ----------
+  function startSpin() {
+    if (phase === "spin" || phase === "out") return;
+    if (!balls.length) return;
+    el.banner.hidden = true;
+    el.banner.classList.remove("show");
+    winner = null;
+    phase = "spin";
+    tPhase = 0;
+    el.spin.disabled = true;
+    el.spin.textContent = "Крутится…";
+    ensureAudio();
+    // подбросить шары вверх для эффекта встряски
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      b.vx += (Math.random() - 0.5) * 900;
+      b.vy -= 250 + Math.random() * 700;
+      if (Math.random() < 0.3) clack(0.07);
+    }
+  }
+
+  function startOut() {
+    if (!balls.length) return;
+    var idx = Math.floor(Math.random() * balls.length);
+    winner = balls.splice(idx, 1)[0];
+    outFrom = { x: winner.x, y: winner.y, r: winner.r };
+    phase = "out";
+    tPhase = 0;
+    clack(0.25);
+  }
+
+  function finishDraw() {
+    phase = "result";
+    stagedWinner = winner.n;
+    drawn.push(winner.n);
+    saveDrawn();
+    var ang = Math.random() * Math.PI * 2;
+    renderHistory();
+
+    // баннер
+    el.bNum.textContent = String(winner.n);
+    var prize = (el.prize.value || "").trim();
+    el.bPrize.textContent = prize ? "Приз: " + prize : "";
+    el.banner.hidden = false;
+    el.banner.classList.remove("show");
+    void el.banner.offsetWidth;
+    el.banner.classList.add("show");
+    chime();
+    burstConfetti();
+
+    // оставшиеся шары — чуть крупнее
+    var target = ballRadiusTarget(Math.max(1, balls.length));
+    balls.forEach(function (b) { b.rt = target; });
+
+    winner = null;
+    el.spin.disabled = balls.length === 0;
+    el.spin.textContent = balls.length === 0 ? "Все номера разыграны" : "🎲 Крутить барабан";
+    updateCounter();
+  }
+
+  var stagedWinner = null;
+
+  function burstConfetti() {
+    if (TURBO) return;
+    var colors = ["#ffc857", "#ff9f1c", "#ff5d8f", "#6f8cff", "#4cc38a", "#ffffff", "#b388ff"];
+    for (var i = 0; i < 170; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = 260 + Math.random() * 760;
+      confetti.push({
+        x: W / 2 + (Math.random() - 0.5) * W * 0.12,
+        y: H * 0.16 + (Math.random() - 0.5) * 20,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 520,
+        w: 5 + Math.random() * 8,
+        h: 8 + Math.random() * 10,
+        rot: Math.random() * 6.28,
+        vr: (Math.random() - 0.5) * 14,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1.6 + Math.random() * 1.5
+      });
+    }
+  }
+
+  function resetAll() {
+    if (phase === "spin" || phase === "out") return;
+    if (drawn.length && !confirm("Сбросить розыгрыш? Все выпавшие номера вернутся в барабан.")) return;
+    drawn = [];
+    saveDrawn();
+    el.banner.hidden = true;
+    el.banner.classList.remove("show");
+    el.spin.disabled = false;
+    el.spin.textContent = "🎲 Крутить барабан";
+    rebuild();
+    layout();
+  }
+
+  // ---------- интерфейс ----------
+  function updateCounter() {
+    el.left.textContent = String(remainingCount());
+    el.drawnCount.textContent = String(drawn.length);
+    el.histCount.textContent = drawn.length ? "всего " + drawn.length : "";
+  }
+
+  function renderHistory() {
+    el.history.innerHTML = "";
+    var show = drawn.slice(-30).reverse();
+    show.forEach(function (n, i) {
+      var c = document.createElement("span");
+      c.className = "chip" + (i === 0 ? " latest" : "");
+      c.style.background = "hsl(" + hueOf(n) + " 85% 62%)";
+      c.textContent = String(n);
+      el.history.appendChild(c);
+    });
+    updateCounter();
+  }
+
+  el.spin.addEventListener("click", startSpin);
+  el.reset.addEventListener("click", resetAll);
+  el.sound.addEventListener("click", function () {
+    soundOn = !soundOn;
+    el.sound.textContent = soundOn ? "🔊" : "🔇";
+  });
+  el.full.addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  });
+  el.prize.addEventListener("input", function () {
+    try { localStorage.setItem("loto_prize", el.prize.value); } catch (e) {}
+    if (!el.banner.hidden) el.bPrize.textContent = el.prize.value.trim() ? "Приз: " + el.prize.value.trim() : "";
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if (e.code === "Space") { e.preventDefault(); startSpin(); }
+    else if (e.key === "f" || e.key === "F" || e.key === "а" || e.key === "А") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+    else if (e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") resetAll();
+  });
+
+  // ---------- запуск ----------
+  function frame(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.045, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  rebuild();
+  layout();
+  // разложить шары, чтобы не стартовали в перекрытии
+  for (var s = 0; s < 60; s++) update(1 / 60);
+  requestAnimationFrame(frame);
+
+  // для автотестов
+  window.LOTO = {
+    state: function () { return { phase: phase, drawn: drawn.slice(), remaining: remainingCount() }; },
+    spin: startSpin
+  };
+})();
+</script>
+</body>
+</html>
