@@ -77,7 +77,16 @@ def sunburst(cx, cy, r_in, r_out, count, stroke, width, opacity):
     return "\n    ".join(out)
 
 
-def svg_card(n):
+def svg_card(n, per_page=8):
+    small = per_page >= 32
+    cols = 4 if small else 2
+    rows = 8 if small else 4
+    cw_mm = 210.0 / cols
+    ch_mm = 297.0 / rows
+    hdr_fs = 34 if small else 29
+    hdr_ls = 5 if small else 6
+    foot_fs = 38 if small else 34
+    frac_fs = 24 if small else 21
     hue = accent_hue(n)
     col = "hsl(%.1f 72%% 38%%)" % hue
     col_soft = "hsl(%.1f 82%% 58%%)" % hue
@@ -117,14 +126,53 @@ def svg_card(n):
     br = 46.0
     ix0, iy0, ix1, iy1 = x0 + 16 + 26, y0 + 16 + 26, x1 - 16 - 26, y1 - 16 - 26
     brackets = ""
-    for (bx, by, sxx, syy) in [(ix0, iy0, 1, 1), (ix1, iy0, -1, 1), (ix0, iy1, 1, -1), (ix1, iy1, -1, -1)]:
+    for (bx, by, sxx, syy) in [(ix1, iy0, -1, 1), (ix0, iy1, 1, -1)]:
         brackets += ('<path d="M %.1f %.1f H %.1f M %.1f %.1f V %.1f" fill="none" stroke="%s" stroke-width="7" stroke-linecap="square" opacity="0.85"/>'
                      % (bx + sxx * br, by, bx, bx, by + syy * br, by, col))
 
     footer_x = x0 + 76.0
     footer_y = y1 - 76.0
 
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}" width="105mm" height="74.25mm">
+    if small:
+        # мелкая карточка (32 на лист): убираем микротекст и подзаголовок, штамп — только код
+        micro_block = ""
+        subtitle_block = ""
+        ssw, ssh = 250.0, 58.0
+        ssx2, ssy2 = x1 - 36.0, y1 - 38.0
+        ssx1, ssy1 = ssx2 - ssw, ssy2 - ssh
+        stamp_block = (
+            '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="9" fill="#ffffff" stroke="%s" stroke-width="4"/>'
+            '<text x="%.1f" y="%.1f" text-anchor="middle" dominant-baseline="central" '
+            'font-family="Consolas, \'Courier New\', monospace" font-size="38" font-weight="700" '
+            'letter-spacing="2" fill="%s">%s</text>'
+            % (ssx1, ssy1, ssw, ssh, col, ssx1 + ssw / 2, ssy1 + ssh / 2, col_dark, code)
+        )
+    else:
+        micro_block = (
+            '<text x="%.1f" y="64" text-anchor="middle" textLength="700" lengthAdjust="spacing" '
+            'font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" '
+            'fill="%s" opacity="0.85">%s</text>\n'
+            '    <text x="%.1f" y="%.1f" text-anchor="middle" textLength="700" lengthAdjust="spacing" '
+            'font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" '
+            'fill="%s" opacity="0.85">%s</text>'
+            % (CX, col, micro, CX, H - 40.0, col, micro)
+        )
+        subtitle_block = (
+            '<text x="%.1f" y="%.1f" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" '
+            'letter-spacing="3" fill="%s">КАРТОЧКА УЧАСТНИКА</text>' % (x0 + 34.0, y0 + 102.0, col)
+        )
+        stamp_block = (
+            '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="12" fill="#ffffff" stroke="%s" stroke-width="4"/>'
+            '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="7" fill="none" stroke="%s" stroke-width="1.6" opacity="0.9"/>'
+            '<text x="%.1f" y="%.1f" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" '
+            'font-weight="700" letter-spacing="2.4" fill="%s">КОД ПОДЛИННОСТИ</text>'
+            '<text x="%.1f" y="%.1f" text-anchor="middle" font-family="Consolas, \'Courier New\', monospace" '
+            'font-size="31" font-weight="700" letter-spacing="2.5" fill="%s">%s</text>'
+            % (sx1, sy1, sw, sh, col, sx1 + 9, sy1 + 9, sw - 18, sh - 18, col_soft,
+               sx1 + sw / 2, sy1 + 30, col, sx1 + sw / 2, sy1 + 70, col_dark, code)
+        )
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}" width="{cw_mm:g}mm" height="{ch_mm:g}mm">
   <defs>
     <clipPath id="panel{n}"><path d="{panel}"/></clipPath>
     <radialGradient id="med{n}" cx="36%" cy="30%" r="82%">
@@ -155,12 +203,7 @@ def svg_card(n):
     <path d="{diamond}" fill="none" stroke="{col}" stroke-width="2.6" opacity="0.4"/>
 
     <!-- микротекст -->
-    <text x="{CX:g}" y="64" text-anchor="middle" textLength="700" lengthAdjust="spacing"
-          font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600"
-          fill="{col}" opacity="0.85">{micro}</text>
-    <text x="{CX:g}" y="{H-40:g}" text-anchor="middle" textLength="700" lengthAdjust="spacing"
-          font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600"
-          fill="{col}" opacity="0.85">{micro}</text>
+    {micro_block}
 
     <!-- рамки -->
     <path d="{panel}" fill="none" stroke="{col}" stroke-width="11"/>
@@ -175,24 +218,18 @@ def svg_card(n):
           fill="{col_dark}">{num}</text>
 
     <!-- шапка -->
-    <text x="{x0+32:g}" y="{y0+74:g}" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="800"
-          letter-spacing="6" fill="{col_dark}">ЛОТОТРОН</text>
-    <text x="{x0+34:g}" y="{y0+102:g}" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600"
-          letter-spacing="3" fill="{col}">КАРТОЧКА УЧАСТНИКА</text>
+    <text x="{x0+32:g}" y="{y0+74:g}" font-family="Segoe UI, Arial, sans-serif" font-size="{hdr_fs}" font-weight="800"
+          letter-spacing="{hdr_ls}" fill="{col_dark}">ЛОТОТРОН</text>
+    {subtitle_block}
 
     <!-- низ слева: номер -->
-    <text x="{footer_x:g}" y="{footer_y:g}" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="800"
+    <text x="{footer_x:g}" y="{footer_y:g}" font-family="Segoe UI, Arial, sans-serif" font-size="{foot_fs}" font-weight="800"
           fill="{col_dark}">№ {num}</text>
-    <text x="{footer_x + 50 + 21*len(num):g}" y="{footer_y:g}" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600"
+    <text x="{footer_x + foot_fs*(1.42 + 0.58*len(num)):g}" y="{footer_y:g}" font-family="Segoe UI, Arial, sans-serif" font-size="{frac_fs}" font-weight="600"
           fill="{col}" opacity="0.85">/ {TOTAL}</text>
 
     <!-- низ справа: плашка с кодом -->
-    <rect x="{sx1:g}" y="{sy1:g}" width="{sw:g}" height="{sh:g}" rx="12" fill="#ffffff" stroke="{col}" stroke-width="4"/>
-    <rect x="{sx1+9:g}" y="{sy1+9:g}" width="{sw-18:g}" height="{sh-18:g}" rx="7" fill="none" stroke="{col_soft}" stroke-width="1.6" opacity="0.9"/>
-    <text x="{sx1 + sw/2:g}" y="{sy1+30:g}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5"
-          font-weight="700" letter-spacing="2.4" fill="{col}">КОД ПОДЛИННОСТИ</text>
-    <text x="{sx1 + sw/2:g}" y="{sy1+70:g}" text-anchor="middle" font-family="Consolas, 'Courier New', monospace"
-          font-size="31" font-weight="700" letter-spacing="2.5" fill="{col_dark}">{code}</text>
+    {stamp_block}
   </g>
 
   <!-- линия реза по краю карточки (стыкуется с соседними) -->
@@ -201,12 +238,17 @@ def svg_card(n):
     return svg
 
 
-def build_html():
-    cards = [svg_card(n) for n in range(1, TOTAL + 1)]
+def build_html(per_page=8):
+    """per_page=8 -> 2x4 (105 x 74.25 мм), per_page=32 -> 4x8 (52.5 x 37.125 мм)."""
+    cols = 4 if per_page >= 32 else 2
+    rows = 8 if per_page >= 32 else 4
+    cw = 210.0 / cols
+    ch = 297.0 / rows
+    cards = [svg_card(n, per_page) for n in range(1, TOTAL + 1)]
     pages = []
-    for i in range(0, len(cards), PER_PAGE):
-        chunk = cards[i:i + PER_PAGE]
-        chunk += ['<div class="card empty"></div>'] * (PER_PAGE - len(chunk))
+    for i in range(0, len(cards), per_page):
+        chunk = cards[i:i + per_page]
+        chunk += ['<div class="card empty"></div>'] * (per_page - len(chunk))
         pages.append('<div class="page">' + "".join('<div class="card">%s</div>' % c for c in chunk) + "</div>")
 
     css = """
@@ -215,26 +257,28 @@ def build_html():
 html, body { margin: 0; padding: 0; background: #fff; }
 .page {
   width: 210mm; height: 297mm; padding: 0;
-  display: grid; grid-template-columns: 105mm 105mm; grid-template-rows: 74.25mm 74.25mm 74.25mm 74.25mm;
+  display: grid; grid-template-columns: repeat(%(cols)d, %(cw)smm); grid-template-rows: repeat(%(rows)d, %(ch)smm);
   gap: 0; break-after: page; page-break-after: always;
   overflow: hidden; background: #fff;
 }
 .page:last-child { break-after: auto; page-break-after: auto; }
-.card { width: 105mm; height: 74.25mm; position: relative; overflow: hidden; }
-.card svg { display: block; width: 105mm; height: 74.25mm; }
+.card { width: %(cw)smm; height: %(ch)smm; position: relative; overflow: hidden; }
+.card svg { display: block; width: %(cw)smm; height: %(ch)smm; }
 .card.empty { background: #fff; }
-"""
+""" % {"cols": cols, "rows": rows, "cw": ("%.4f" % cw).rstrip("0").rstrip("."), "ch": ("%.4f" % ch).rstrip("0").rstrip(".")}
     html = ("<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
             "<title>Карточки лототрона 1–100</title><style>" + css + "</style></head><body>"
             + "".join(pages) + "</body></html>")
-    path = os.path.join(OUT_DIR, "kartochki_1-100_A4.html")
+    name = "kartochki_1-100_A4_32.html" if per_page >= 32 else "kartochki_1-100_A4.html"
+    path = os.path.join(OUT_DIR, name)
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
     return path
 
 
 if __name__ == "__main__":
-    print(build_html())
+    print(build_html(8))
+    print(build_html(32))
     with open(os.path.join(OUT_DIR, "codes.csv"), "w", encoding="utf-8") as f:
         f.write("number,code\n")
         for n in range(1, TOTAL + 1):
